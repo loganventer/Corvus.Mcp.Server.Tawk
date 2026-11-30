@@ -33,8 +33,18 @@ public sealed class StatusTools(IChatReadingManager reading, IStatusManager stat
         CancellationToken cancellationToken = default) =>
         ToolResults.RunAsync(accounts, account, () => statuses.ListBackgroundsAsync(cancellationToken));
 
+    [McpServerTool(Name = "loki_guidance", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("The persona corvus-loki gives for writing in a chat, or for a status when no chat is named: the guidance lines to follow next to "
+        + "tawk's own voice, and any AI-written label the message must carry. Call it before writing a status or a message for someone else. "
+        + "Says so plainly when corvus-loki is not running.")]
+    public Task<CallToolResult> LokiGuidanceAsync(
+        [Description("The chat, by jid or name. Leave out for a status.")] string? chat = null,
+        [Description(ToolText.Account)] string? account = null,
+        CancellationToken cancellationToken = default) =>
+        ToolResults.RunAsync(accounts, account, () => reading.LokiGuidanceAsync(chat, cancellationToken));
+
     [McpServerTool(Name = "post_status", Destructive = false, ReadOnly = false, Idempotent = false, OpenWorld = true)]
-    [Description("Post a status update as the user. Needs tawk's whatsmeow backend." + ToolText.NeedsManage)]
+    [Description("Post a status update as the user. Call loki_guidance first for the persona and length to write with. Needs tawk's whatsmeow backend." + ToolText.NeedsManage)]
     public Task<CallToolResult> PostStatusAsync(
         McpServer? server,
         [Description("text, photo, video or link.")] string kind,

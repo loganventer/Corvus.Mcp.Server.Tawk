@@ -102,6 +102,9 @@ public sealed record TawkMcpOptions
     /// <summary>What that file held when the server started.</summary>
     public string? UserInstructions { get; init; }
 
+    /// <summary>corvus-loki's loki command, asked for the persona to write with (CORVUS_TAWK_MCP_LOKI, --loki).</summary>
+    public string LokiCommand { get; init; } = "loki";
+
     /// <summary>
     /// How voice notes are transcribed. By default a transcriber the user runs when one is set and answers,
     /// and otherwise one model loaded inside corvus-tawk-mcp.

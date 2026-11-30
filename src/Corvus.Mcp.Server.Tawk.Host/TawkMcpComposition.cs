@@ -1,3 +1,6 @@
+using Corvus.Mcp.Server.Tawk.Engines.Loki;
+using Corvus.Mcp.Server.Tawk.Managers.Loki;
+using Corvus.Mcp.Server.Tawk.ResourceAccess.Loki;
 using Corvus.Mcp.Library.Brokkr.Contracts.Files;
 using Corvus.Mcp.Library.Brokkr.Files;
 using System.Globalization;
@@ -105,6 +108,10 @@ public static class TawkMcpComposition
         services.AddSingleton<IUntrustedTextFence, UntrustedTextFence>();
         services.AddSingleton<ICatchUpPlanner, CatchUpPlanner>();
         services.AddSingleton<IDraftReplyPlanner, DraftReplyPlanner>();
+        services.AddSingleton<ILokiAudienceMapper, LokiAudienceMapper>();
+        services.AddSingleton<ILokiGuidanceFormatter, LokiGuidanceFormatter>();
+        services.AddSingleton<ILokiPersonaAccess>(new LokiCliPersonaAccess(options.LokiCommand, TimeSpan.FromSeconds(5)));
+        services.AddSingleton<ILokiGuidanceSource, LokiGuidanceSource>();
         services.AddSingleton<INotificationFormatter, NotificationFormatter>();
         services.AddSingleton<IPresenceFormatter, PresenceFormatter>();
         services.AddSingleton<ISentFileDescriber, SentFileDescriber>();
@@ -144,6 +151,7 @@ public static class TawkMcpComposition
         if (options.Memory == MemoryMode.Off)
         {
             services.AddSingleton<IDraftGuidance, NoDraftGuidance>();
+            services.AddSingleton<IChatCategories, NoChatCategories>();
         }
         else
         {
@@ -399,6 +407,7 @@ public static class TawkMcpComposition
         services.AddSingleton<IOkfStore, SqliteOkfStore>();
         services.AddSingleton<IOkfBundleFiles, DiskOkfBundleFiles>();
         services.AddSingleton<IContactStore, SqliteContactStore>();
+        services.AddSingleton<IChatCategories, ContactChatCategories>();
         services.AddSingleton<ITemplateStore, SqliteTemplateStore>();
         services.AddSingleton<ITawkChatSource, TawkChatSource>();
 
