@@ -46,7 +46,7 @@ corvus-tawk-mcp talks to tawk over tawk's control socket, described in tawk's [C
 - **Memory sync between your machines** (off until you set it up): the memory file is merged row by row with a copy in a private git repository of yours, over SSH with your own key. There is no default destination and no token.
 - **It instructs the agent itself**: every client that connects gets the working rules as server instructions, a memory workflow is handed to the agent every 20 rounds so profiles and voices stay current, and your own standing instructions come from a text file you write.
 - **Natural-looking schedules**: scheduled messages move by a random amount up to 60 seconds either way, so they do not land on the exact minute.
-- **Prompts**: `catch_up` and `draft_reply`, which brings in your voice for the chat when memory knows it.
+- **Prompts**: `catch_up` and `draft_reply`, which brings in your voice for the chat when memory knows it, and the persona from [corvus-loki](https://github.com/loganventer/Corvus.Mcp.Server.Loki).
 - **Resilient**: starts without tawk, connects as soon as tawk's socket appears, reconnects after tawk restarts, with backoff and a circuit breaker.
 - **Streamable HTTP by default**, on loopback with a bearer token; stdio when a client should start it; a Docker image; the installer registers it to start at boot.
 - **Untrusted text is fenced**: message text reaches the model inside clearly marked blocks it is told not to obey.
@@ -142,7 +142,7 @@ scripts/docker-run.sh               # builds, runs as you, prints the token and 
 | Chats | `list_chats`, `read_messages`, `search_messages`, `unread_summary`, `get_chat_info`, `get_online_status` | `set_chat`, `set_chat_theme`, `set_chat_tone`, `clear_chat`, `delete_chat`, `export_chat`, `block`, `unblock` |
 | Messages | `view_image` | `draft_message`, `send_message`, `send_file`, `react`, `mark_read`, `edit_message`, `delete_message`, `forward_message`, `retry_message`, `download_media` |
 | Scheduled messages | `list_scheduled` | `schedule_message`, `cancel_scheduled`, `reschedule`, `send_scheduled_now` |
-| Statuses | `list_statuses`, `status_viewers`, `list_backgrounds` | `post_status`, `reply_status`, `like_status` |
+| Statuses | `list_statuses`, `status_viewers`, `list_backgrounds`, `loki_guidance` | `post_status`, `reply_status`, `like_status` |
 | Profile | `get_profile` | `set_profile`, `set_profile_photo`, `remove_profile_photo` |
 | Settings | `get_settings`, `list_themes`, `list_sounds` | `set_setting` |
 | tawk itself | `app_status`, `get_version`, `list_accounts` | `describe_session`, `reconnect`, `decline_call` |

@@ -14,7 +14,7 @@ public sealed class TestParts
         Transcript = new TranscriptFormatter(Clock, new AudioDetailFormatter(Clock));
         Directory = new ChatDirectoryFormatter(Transcript);
         Gate = new ConfirmationGate(Control);
-        Reading = new ChatReadingManager(Control, Transcript, Directory, Fence, new CatchUpPlanner(Clock), new DraftReplyPlanner());
+        Reading = new ChatReadingManager(Control, Transcript, Directory, Fence, new CatchUpPlanner(Clock), new DraftReplyPlanner(), new Corvus.Mcp.Server.Tawk.Managers.Loki.LokiGuidanceSource(Loki, new Corvus.Mcp.Server.Tawk.ResourceAccess.Loki.NoChatCategories(), new Corvus.Mcp.Server.Tawk.Engines.Loki.LokiAudienceMapper(), new Corvus.Mcp.Server.Tawk.Engines.Loki.LokiGuidanceFormatter()));
         Sending = new MessageSendingManager(Control, Transcript, Jitter);
         Files = new FileSendingManager(Control, new SentFileDescriber());
         Messages = new MessageManagementManager(Gate);
@@ -27,6 +27,8 @@ public sealed class TestParts
     }
 
     public ManualTimeProvider Clock { get; } = new();
+
+    public FakeLokiPersonaAccess Loki { get; } = new();
 
     /// <summary>Off by default so tests see the time they asked for.</summary>
     public IScheduleJitter Jitter { get; } = new RandomScheduleJitter(TimeSpan.Zero, () => 0.5);

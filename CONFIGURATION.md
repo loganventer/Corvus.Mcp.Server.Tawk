@@ -88,6 +88,7 @@ Flags override environment variables, which override the defaults. A flag or a c
 | `--channel-presence on\|off` | `CORVUS_TAWK_MCP_CHANNEL_PRESENCE` | `off` | Also send an event when the person in a chat you have open in tawk comes online or leaves (`type="presence"`, with `state` and, where shared, `last_seen`). tawk's **Push online status** must be on too |
 | `--memory write\|read\|off` | `CORVUS_TAWK_MCP_MEMORY` | `write` | Memory for voices, contacts and templates: `read` offers the tools but refuses changes, `off` removes them |
 | `--data-file PATH` | `CORVUS_TAWK_MCP_DATA_FILE` | `~/.local/share/corvus/tawk-mcp/memory.db` | Where memory is kept |
+| `--loki PATH` | `CORVUS_TAWK_MCP_LOKI` | `loki` | corvus-loki's `loki` command, asked for the persona in `draft_reply` and `loki_guidance`. A bare name is looked up on the `PATH` |
 | `--sync-repo ADDRESS` | `CORVUS_TAWK_MCP_SYNC_REPO` | none | The private git repository that holds the memory file: `owner/name` for one on GitHub, or an SSH address such as `git@github.com:owner/name.git` or `git@my-alias:owner/name.git`. See [Memory sync](#Memory%20sync) |
 | `--sync-key PATH` | `CORVUS_TAWK_MCP_SYNC_KEY` | none | An SSH private key to use for sync. Without it SSH picks a key the usual way (your agent, `~/.ssh/config`, the default key files) |
 | `--sync-branch NAME` | `CORVUS_TAWK_MCP_SYNC_BRANCH` | `main` | The branch |

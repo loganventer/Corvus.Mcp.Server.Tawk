@@ -46,7 +46,7 @@ public class McpEndToEndTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Has.Count.EqualTo(96));
+            Assert.That(names, Has.Count.EqualTo(97));
             Assert.That(names, Does.Contain("set_summary"));
             Assert.That(names, Does.Contain("decline_summary"));
             Assert.That(names, Does.Contain("sync_memory"));
@@ -158,7 +158,7 @@ public class McpEndToEndTests
             Assert.That(_harness.Client.ServerInstructions, Does.Contain("record_observation"));
             Assert.That(names, Has.None.EqualTo("get_workflow"));
             Assert.That(_harness.Client.ServerInstructions, Does.Not.Contain("workflow check"));
-            Assert.That(offNames, Has.Count.EqualTo(62));
+            Assert.That(offNames, Has.Count.EqualTo(63));
             Assert.That(offNames, Has.None.Contains("voice"));
             Assert.That(off.Client.ServerInstructions, Does.Not.Contain("remembers"));
             Assert.That(File.Exists(off.DataFile), Is.False);

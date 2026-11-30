@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Corvus.Mcp.Server.Tawk.Core;
 using Corvus.Mcp.Server.Tawk.Engines;
+using Corvus.Mcp.Server.Tawk.Managers.Loki;
 using Corvus.Mcp.Server.Tawk.ResourceAccess;
 
 namespace Corvus.Mcp.Server.Tawk.Managers;
@@ -17,6 +18,7 @@ public sealed class ChatReadingManager : IChatReadingManager
     private readonly IUntrustedTextFence _fence;
     private readonly ICatchUpPlanner _catchUp;
     private readonly IDraftReplyPlanner _draft;
+    private readonly ILokiGuidanceSource _loki;
 
     public ChatReadingManager(
         ITawkControl control,
@@ -24,7 +26,8 @@ public sealed class ChatReadingManager : IChatReadingManager
         IChatDirectoryFormatter directory,
         IUntrustedTextFence fence,
         ICatchUpPlanner catchUp,
-        IDraftReplyPlanner draft)
+        IDraftReplyPlanner draft,
+        ILokiGuidanceSource loki)
     {
         _control = control;
         _transcript = transcript;
@@ -32,6 +35,7 @@ public sealed class ChatReadingManager : IChatReadingManager
         _fence = fence;
         _catchUp = catchUp;
         _draft = draft;
+        _loki = loki;
     }
 
     public async Task<string> ListChatsAsync(string? filter, bool unreadOnly, int? limit, CancellationToken cancellationToken)
@@ -145,9 +149,21 @@ public sealed class ChatReadingManager : IChatReadingManager
     {
         var args = new JsonObject { ["chat"] = chat, ["limit"] = DraftContextMessages };
         var page = await _control.RequestAsync<MessagePage>("read_messages", args, cancellationToken).ConfigureAwait(false);
-        return _draft.Instructions(page.Chat) + "\n\n" + _fence.Wrap(
+        var persona = await _loki.ForChatAsync(page.Chat, cancellationToken).ConfigureAwait(false);
+        return _draft.Instructions(page.Chat) + "\n\n" + persona + "\n\n" + _fence.Wrap(
             "recent messages from the chat",
             _directory.FormatChat(page.Chat) + "\n\n" + _transcript.FormatMessages(page.Messages));
+    }
+
+    public async Task<string> LokiGuidanceAsync(string? chat, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(chat))
+        {
+            return await _loki.ForStatusAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var page = await _control.RequestAsync<MessagePage>("read_messages", new JsonObject { ["chat"] = chat, ["limit"] = 1 }, cancellationToken).ConfigureAwait(false);
+        return await _loki.ForChatAsync(page.Chat, cancellationToken).ConfigureAwait(false);
     }
 
     private static string Count(int count, string noun) =>

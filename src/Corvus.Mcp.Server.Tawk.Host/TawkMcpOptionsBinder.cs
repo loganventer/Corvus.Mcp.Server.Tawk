@@ -45,6 +45,7 @@ public static class TawkMcpOptionsBinder
                 "transcribe-idle-unload-m" => options with { TranscribeIdleUnloadM = Int(arg, Next(), 0, 1440, ref error) },
                 "include-sensitive" => options with { IncludeSensitive = true },
                 "sync-repo" => options with { SyncRepository = Repository(arg, Next(), ref error) },
+                "loki" => options with { LokiCommand = Next() },
                 "sync-branch" => options with { SyncBranch = Next() },
                 "sync-file" => options with { SyncFile = SyncFile(arg, Next(), ref error) },
                 "sync-key" => options with { SyncKeyFile = Next() },
@@ -191,6 +192,11 @@ public static class TawkMcpOptionsBinder
         if (env("CORVUS_TAWK_MCP_SYNC_KEY") is { Length: > 0 } syncKey)
         {
             options = options with { SyncKeyFile = syncKey };
+        }
+
+        if (env("CORVUS_TAWK_MCP_LOKI") is { Length: > 0 } loki)
+        {
+            options = options with { LokiCommand = loki };
         }
 
         if (env("CORVUS_TAWK_MCP_SYNC_REPO") is { Length: > 0 } repository)

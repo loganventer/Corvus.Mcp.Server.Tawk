@@ -20,4 +20,7 @@ public interface IChatReadingManager
     Task<string> CatchUpPromptAsync(string? since, CancellationToken cancellationToken);
 
     Task<string> DraftReplyPromptAsync(string chat, CancellationToken cancellationToken);
+
+    /// <summary>The persona corvus-loki gives for a chat, or for statuses when no chat is named.</summary>
+    Task<string> LokiGuidanceAsync(string? chat, CancellationToken cancellationToken);
 }

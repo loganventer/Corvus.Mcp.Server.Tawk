@@ -17,6 +17,7 @@
   - [[#`list_statuses`]]
   - [[#`status_viewers`]]
   - [[#`list_scheduled`]]
+  - [[#`loki_guidance`]]
   - [[#`list_backgrounds`, `list_themes`, `get_profile`, `get_settings`, `app_status`]]
   - [[#`list_sounds`]]
 - [Sending tools](#Sending%20tools)
@@ -256,6 +257,12 @@ Who viewed or liked one of your own statuses (`statusId`, from `list_statuses`).
 
 Messages scheduled in tawk that have not gone out yet, with their due time and id. `chat` limits the list to one chat.
 
+<a id="loki_guidance"></a>
+
+### `loki_guidance`
+
+The persona corvus-loki gives for writing in a chat (`chat`), or for a status when `chat` is left out: its guidance lines, most important first, and any AI-written label the message must carry. tawk-mcp asks Loki through its `loki` command (`loki persona --channel whatsapp|status --audience ... --contact NAME --json`), within five seconds. When Loki is not installed or not running, it says so plainly. Loki's persona is separate from the voices in tawk-mcp's memory; follow both.
+
 <a id="listbackgrounds, listthemes, getprofile, getsettings, app_status"></a>
 
 ### `list_backgrounds`, `list_themes`, `get_profile`, `get_settings`, `app_status`
@@ -358,7 +365,7 @@ These need `access = manage` (or `admin`). Each is shown to you in tawk to appro
 | `cancel_scheduled` (two-step) | `id` | Cancels a scheduled message |
 | `reschedule` | `id`, `when` | Moves a scheduled message |
 | `send_scheduled_now` | `id` | Sends a scheduled message now |
-| `post_status` | `kind` (`text`, `photo`, `video`, `link`), `text`, `file`, `background` | Posts a status. Needs tawk's whatsmeow backend |
+| `post_status` | `kind` (`text`, `photo`, `video`, `link`), `text`, `file`, `background` | Posts a status. Needs tawk's whatsmeow backend. Call `loki_guidance` first |
 | `reply_status` | `statusId`, `text` | Replies to a status in your chat with its author |
 | `like_status` | `statusId` | Likes a status, or sends a heart reply where the backend cannot like |
 | `set_profile` | `name`, `about` | Changes your name or about text |
@@ -605,7 +612,7 @@ Both prompts take an optional `account`, a label or id, and then tell the model 
 
 ### `draft_reply`
 
-Drafts a reply for one chat (`chat`). It reads the last 30 messages and tells the model to show you the draft and stop, to offer `draft_message` if you like it, and never to send unless you ask. When memory has a voice, the prompt also carries how you write to that person and asks the model to run `check_voice` on the draft first.
+Drafts a reply for one chat (`chat`). It reads the last 30 messages and tells the model to show you the draft and stop, to offer `draft_message` if you like it, and never to send unless you ask. When memory has a voice, the prompt also carries how you write to that person and asks the model to run `check_voice` on the draft first. It also carries the persona from corvus-loki for the chat, kept apart from your voice: a group chat is the audience `group`, a contact in a family category is `family`, and anyone else is `friend`. When Loki gives the contact an AI-written label, the prompt says the reply must carry it. When corvus-loki is not running, the prompt says so in one line and the voice guidance stands alone.
 
 <a id="The owner's chat"></a>
 
