@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="Whisper.net.Runtime" GeneratePathProperty="true" />
+    <PackageReference Include="Concentus.Native.NetCore" />
   </ItemGroup>
   <!--
     corvus-tawk-mcp is installed as one file, and Whisper's native libraries are separate files. For a published
