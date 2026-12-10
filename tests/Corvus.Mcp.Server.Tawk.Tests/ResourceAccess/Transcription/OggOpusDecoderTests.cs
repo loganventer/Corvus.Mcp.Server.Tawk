@@ -103,4 +103,18 @@ public class OggOpusDecoderTests
     {
         Assert.That(() => Decode([.. OggFiles.Opening(), .. OggFiles.Tone(120)], maxSeconds: 2), Throws.TypeOf<TranscriptionException>().With.Message.EqualTo("too long"));
     }
+
+    [Test]
+    public void A_phone_voice_note_in_hybrid_mode_with_pauses_decodes_whole()
+    {
+        // Phones record in Opus hybrid mode, six 20 ms frames to a packet, and send pauses as empty frames.
+        // The managed Opus decoder refuses about a fifth of this file's packets; libopus reads them all.
+        // The file is three one-second tone bursts, each followed by three seconds of silence.
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "ResourceAccess", "Transcription", "TestData", "hybrid-120ms-with-pauses.ogg");
+
+        var samples = new OggOpusDecoder().Decode(path, 600);
+
+        Assert.That(samples.Length, Is.EqualTo(12 * OggOpusDecoder.SampleRate).Within(OggOpusDecoder.SampleRate / 2));
+        Assert.That(samples.Take(OggOpusDecoder.SampleRate).Max(Math.Abs), Is.GreaterThan(0.05f));
+    }
 }

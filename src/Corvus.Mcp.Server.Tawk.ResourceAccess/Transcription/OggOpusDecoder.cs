@@ -8,6 +8,9 @@ namespace Corvus.Mcp.Server.Tawk.ResourceAccess.Transcription;
 /// WhatsApp voice notes are Opus in an Ogg file, decoded in managed code, so no other program is needed.
 /// Opus is decoded at its own 48 kHz and brought down to 16 kHz here: asked for 16 kHz directly, the decoder
 /// gives silence for the wider modes that many phones record in.
+/// The server ships libopus for every platform it runs on (Concentus.Native.NetCore, referenced by the host), and
+/// Concentus decodes with it: Concentus's own managed decoder refuses many of the hybrid-mode packets phones send,
+/// enough to lose whole voice notes.
 /// </summary>
 public sealed class OggOpusDecoder : IAudioDecoder
 {
@@ -83,8 +86,8 @@ public sealed class OggOpusDecoder : IAudioDecoder
                 count = -1;
             }
 
-            // Concentus decodes with the system's libopus when it finds one, and that decoder reports a refused
-            // packet with a negative count instead of throwing. Both are the same refusal: the packet is left out
+            // libopus, which Concentus decodes with, reports a refused packet with a negative count; the managed
+            // decoder throws instead. Both are the same refusal: the packet is left out
             // as silence of its own length and the decoder starts afresh, so a fraction of a second is lost, not the note.
             if (count >= 0)
             {

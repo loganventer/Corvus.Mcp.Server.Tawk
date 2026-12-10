@@ -16,6 +16,9 @@
     <ProjectReference Include="..\..\src\Corvus.Mcp.Server.Tawk.Host\Corvus.Mcp.Server.Tawk.Host.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="ResourceAccess/Transcription/TestData/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 </Project>
