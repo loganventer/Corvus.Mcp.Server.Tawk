@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Concentus" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Corvus.Mcp.Library.Brokkr\src\Corvus.Mcp.Library.Brokkr.Contracts\Corvus.Mcp.Library.Brokkr.Contracts.csproj" />

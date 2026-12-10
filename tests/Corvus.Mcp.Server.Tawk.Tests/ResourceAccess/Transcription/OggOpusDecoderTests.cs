@@ -117,4 +117,21 @@ public class OggOpusDecoderTests
         Assert.That(samples.Length, Is.EqualTo(12 * OggOpusDecoder.SampleRate).Within(OggOpusDecoder.SampleRate / 2));
         Assert.That(samples.Take(OggOpusDecoder.SampleRate).Max(Math.Abs), Is.GreaterThan(0.05f));
     }
+
+    [Test]
+    public void A_voice_note_decodes_whatever_folder_the_server_runs_in()
+    {
+        // The installed server runs from any folder; libopus must still be found.
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "ResourceAccess", "Transcription", "TestData", "hybrid-120ms-with-pauses.ogg");
+        var before = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = Path.GetTempPath();
+        try
+        {
+            Assert.That(new OggOpusDecoder().Decode(path, 600), Is.Not.Empty);
+        }
+        finally
+        {
+            Environment.CurrentDirectory = before;
+        }
+    }
 }
