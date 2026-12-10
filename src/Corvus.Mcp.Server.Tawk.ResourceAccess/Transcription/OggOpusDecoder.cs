@@ -1,16 +1,13 @@
-using Concentus;
-using Concentus.Structs;
 using Corvus.Mcp.Server.Tawk.Core.Transcription;
 
 namespace Corvus.Mcp.Server.Tawk.ResourceAccess.Transcription;
 
 /// <summary>
-/// WhatsApp voice notes are Opus in an Ogg file, decoded in managed code, so no other program is needed.
+/// WhatsApp voice notes are Opus in an Ogg file, decoded in process, so no other program is needed.
 /// Opus is decoded at its own 48 kHz and brought down to 16 kHz here: asked for 16 kHz directly, the decoder
 /// gives silence for the wider modes that many phones record in.
-/// The server ships libopus for every platform it runs on (Concentus.Native.NetCore, referenced by the host), and
-/// Concentus decodes with it: Concentus's own managed decoder refuses many of the hybrid-mode packets phones send,
-/// enough to lose whole voice notes.
+/// Packets are decoded with libopus (see <see cref="LibOpus"/>): the managed Opus port Concentus refuses many of the
+/// hybrid-mode packets phones send, enough to lose whole voice notes.
 /// </summary>
 public sealed class OggOpusDecoder : IAudioDecoder
 {
@@ -43,7 +40,11 @@ public sealed class OggOpusDecoder : IAudioDecoder
         {
             throw new TranscriptionException("the audio file could not be read", ex);
         }
-        catch (Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException or OpusException)
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            throw new TranscriptionException("libopus, which decodes voice notes, could not be loaded", ex);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException)
         {
             throw new TranscriptionException("the voice note could not be decoded", ex);
         }
@@ -51,7 +52,7 @@ public sealed class OggOpusDecoder : IAudioDecoder
 
     private static float[] Decode(Stream file, long limit)
     {
-        var decoder = OpusCodecFactory.CreateDecoder(DecodeRate, 1);
+        using var decoder = new OpusPacketDecoder(DecodeRate);
         var frame = new short[LongestPacket];
         var samples = new List<float>(DecodeRate * 30);
         var described = false;
@@ -76,19 +77,9 @@ public sealed class OggOpusDecoder : IAudioDecoder
                 continue;
             }
 
-            int count;
-            try
-            {
-                count = decoder.Decode(packet, frame, frame.Length, false);
-            }
-            catch (Exception ex) when (ex is OpusException or ArgumentException or InvalidOperationException or IndexOutOfRangeException)
-            {
-                count = -1;
-            }
-
-            // libopus, which Concentus decodes with, reports a refused packet with a negative count; the managed
-            // decoder throws instead. Both are the same refusal: the packet is left out
-            // as silence of its own length and the decoder starts afresh, so a fraction of a second is lost, not the note.
+            // A packet libopus refuses is left out as silence of its own length and the decoder starts afresh,
+            // so a fraction of a second is lost, not the note.
+            var count = decoder.Decode(packet, frame);
             if (count >= 0)
             {
                 decoded++;
@@ -96,8 +87,8 @@ public sealed class OggOpusDecoder : IAudioDecoder
             else
             {
                 skipped++;
-                decoder.ResetState();
-                count = Length(packet);
+                decoder.Reset();
+                count = Math.Min(decoder.SamplesIn(packet), LongestPacket);
                 Array.Clear(frame, 0, count);
             }
 
@@ -121,17 +112,4 @@ public sealed class OggOpusDecoder : IAudioDecoder
     }
 
     private static bool Starts(byte[] packet, ReadOnlySpan<byte> with) => packet.AsSpan().StartsWith(with);
-
-    // How many samples a packet stands for, by what it says of itself, or none when it does not say.
-    private static int Length(byte[] packet)
-    {
-        try
-        {
-            return Math.Clamp(OpusPacketInfo.GetNumFrames(packet) * OpusPacketInfo.GetNumSamplesPerFrame(packet, DecodeRate), 0, LongestPacket);
-        }
-        catch (Exception ex) when (ex is OpusException or ArgumentException or IndexOutOfRangeException)
-        {
-            return 0;
-        }
-    }
 }
