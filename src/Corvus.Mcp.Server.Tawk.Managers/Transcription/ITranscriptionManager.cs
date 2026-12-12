@@ -4,8 +4,9 @@ public interface ITranscriptionManager
 {
     /// <summary>
     /// Queues a transcription and returns at once with what to tell the agent. The text follows later
-    /// through every event sink. Throws <see cref="Core.Transcription.TranscriptionException"/> when the
-    /// choices are not allowed.
+    /// through every event sink. Unless <paramref name="fresh"/>, a job for the same message and task that is
+    /// running or ended with text (such as the automatic one) answers instead, so no second job or event follows.
+    /// Throws <see cref="Core.Transcription.TranscriptionException"/> when the choices are not allowed.
     /// </summary>
     Task<string> StartAsync(
         string messageId,
@@ -14,6 +15,7 @@ public interface ITranscriptionManager
         string? task,
         string? model,
         string? prompt,
+        bool fresh,
         CancellationToken cancellationToken);
 
     /// <summary>

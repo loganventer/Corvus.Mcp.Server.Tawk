@@ -18,6 +18,12 @@ public sealed class TranscriptionNoticeFormatter(IUntrustedTextFence fence) : IT
             : $"Transcribing message {PlainName.Of(job.Request.MessageId)} as job {job.Id} ({languages}). A channel event follows when it ends; do not wait or ask again. get_transcript reads it if your client has no channel.";
     }
 
+    public string Reused(TranscriptionJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        return $"Already transcribed as job {job.Id}; no new job was started and no event follows (pass fresh for other languages).\n" + Describe(job);
+    }
+
     public string Describe(TranscriptionJob job)
     {
         ArgumentNullException.ThrowIfNull(job);

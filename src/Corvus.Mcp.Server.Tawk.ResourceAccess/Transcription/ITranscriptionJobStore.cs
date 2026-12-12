@@ -21,6 +21,9 @@ public interface ITranscriptionJobStore
 
     TranscriptionJob? Find(string id);
 
+    /// <summary>The newest job for a message and task that is queued, running or ended with text, or null when there is none.</summary>
+    TranscriptionJob? Latest(string messageId, TranscriptionTask task);
+
     /// <summary>Notes the step a job is on. It is kept beside the job and dropped when the job ends.</summary>
     void Report(string id, TranscriptionProgress progress);
 

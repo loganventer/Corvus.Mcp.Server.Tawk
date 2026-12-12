@@ -20,8 +20,8 @@ public class TranscriptionManagerTests
     /// <summary>The two managers over one job store, as the composition root binds them.</summary>
     private sealed record Pair(TranscriptionManager Requests, TranscriptionRunManager Runs)
     {
-        public string Start(string messageId, string? account, IReadOnlyList<string>? languages, string? task, string? model, string? prompt) =>
-            Requests.StartAsync(messageId, account, languages, task, model, prompt, CancellationToken.None).GetAwaiter().GetResult();
+        public string Start(string messageId, string? account, IReadOnlyList<string>? languages, string? task, string? model, string? prompt, bool fresh = false) =>
+            Requests.StartAsync(messageId, account, languages, task, model, prompt, fresh, CancellationToken.None).GetAwaiter().GetResult();
 
         public Task<bool> StartAutomaticAsync(string messageId, IReadOnlyList<string>? chatLanguages = null) =>
             Requests.StartAutomaticAsync(messageId, null, chatLanguages, CancellationToken.None);
@@ -280,8 +280,47 @@ public class TranscriptionManagerTests
         Assert.Multiple(() =>
         {
             Assert.That(manager.Start("3EB0", null, ["af"], null, null, null), Does.Contain("already under way as job t1"));
-            Assert.That(manager.Start("3EB0", null, ["af", "en"], null, null, null), Does.Contain("as job t2"));
+            Assert.That(manager.Start("3EB0", null, ["af", "en"], null, null, null), Does.Contain("already under way as job t1"),
+                "other languages join the running job unless fresh is asked for");
+            Assert.That(manager.Start("3EB0", null, ["af", "en"], null, null, null, fresh: true), Does.Contain("as job t2"));
             Assert.That(manager.Read("t9"), Is.EqualTo(TranscriptionManager.NoSuchJob));
+        });
+    }
+
+    [Test]
+    public async Task A_message_already_transcribed_answers_with_that_transcript_and_starts_nothing()
+    {
+        _preferences.Chosen = new TranscriptionPreferences("small", "auto", true);
+        _transcriber.Texts["auto"] = "Hallo daar";
+        var manager = Manager();
+        Assert.That(await manager.StartAutomaticAsync("3EB0"), Is.True);
+        await manager.RunNextAsync(CancellationToken.None);
+
+        var again = manager.Start("3EB0", null, ["af"], null, null, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(again, Does.StartWith("Already transcribed as job t1; no new job was started").And.Contain("Hallo daar"));
+            Assert.That(_sink.Updates, Has.Count.EqualTo(1), "no second transcript event");
+            Assert.That(manager.Read("t2"), Is.EqualTo(TranscriptionManager.NoSuchJob));
+        });
+    }
+
+    [Test]
+    public async Task A_failed_transcription_or_fresh_starts_a_new_job()
+    {
+        var voice = _media.Files["3EB0"];
+        _media.Files.Remove("3EB0");
+        var manager = Manager();
+        manager.Start("3EB0", null, ["af"], null, null, null);
+        await manager.RunNextAsync(CancellationToken.None);
+        _media.Files["3EB0"] = voice;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(manager.Start("3EB0", null, ["af"], null, null, null), Does.Contain("as job t2"), "a failed job is not reused");
+            Assert.That(manager.Start("3EB0", null, ["af"], null, null, null, fresh: true), Does.Contain("already under way as job t2"),
+                "fresh still joins identical work that is running");
         });
     }
 

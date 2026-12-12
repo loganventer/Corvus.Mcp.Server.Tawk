@@ -107,6 +107,19 @@ public sealed class InMemoryTranscriptionJobStore(TranscriptionOptions options, 
         }
     }
 
+    public TranscriptionJob? Latest(string messageId, TranscriptionTask task)
+    {
+        ArgumentNullException.ThrowIfNull(messageId);
+        lock (_gate)
+        {
+            Prune();
+            return _jobs.Values
+                .Where(j => j.Request.MessageId == messageId.Trim() && j.Request.Task == task && j.State != TranscriptionState.Failed)
+                .OrderByDescending(j => j.CreatedAt)
+                .FirstOrDefault();
+        }
+    }
+
     // Ended jobs go after a while, and the oldest go first when there are too many.
     private void Prune()
     {
