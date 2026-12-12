@@ -231,7 +231,7 @@ sequenceDiagram
 
 Unread count changes (`{"evt":"chat"}`) update resources and go to `/events` as `event: chat`. Sessions that have gone away are dropped when a notification to them fails.
 
-`ChannelEventSink` ends a session's first channel event from each chat with a line naming the chat to read with `read_messages`, after the fenced text. `ChannelContextHints` remembers, per session, which chats have had one, and forgets a session when it ends. The line and the instructions both leave it to the agent: it gathers the history only when it lacks it.
+From 0.22.0 an event's text is only its own: a header line and the fenced message. The fixed rules live in the server instructions, sent once per session, and the account is in the tag. Read receipts go through `ReadReceiptBatcher` (Managers): the first receipt from a person in a chat opens a three-second window, the ones that follow join it, and `ChannelEventSink` sends one `read` event for the batch with `count` in the tag. The sink does not hold up the update loop while a window is open.
 
 Which messages reach the channel is decided in two places. tawk sends a message event only when its push setting for that kind is on (received, or sent by the user). `ChannelEventSink` then passes on what other people sent, and what the user sent only when `CORVUS_TAWK_MCP_CHANNEL_OWN` is on, marking each event with `from_me`. Read receipts, reactions, edits and deletes, scheduled sends and online status follow the same two steps, each with its own switch in tawk and its own option here, and none of them counts as a workflow round.
 
