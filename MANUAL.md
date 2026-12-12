@@ -267,7 +267,7 @@ The persona corvus-loki gives for writing in a chat (`chat`), or for a status wh
 
 ### `list_backgrounds`, `list_themes`, `get_profile`, `get_settings`, `app_status`
 
-The colour names `post_status` accepts, tawk's themes for `set_chat_theme`, your own JID and name, tawk's settings with their current values, choices and whether they may be changed from outside, and tawk's version, backend, WhatsApp connection state and whether a call is ringing.
+The colour names `post_status` accepts, tawk's themes for `set_chat_theme`, your own JID and name, tawk's settings with their current values, choices and whether they may be changed from outside (from 0.22.0 `get_settings` takes a `section` and returns only that section's settings; an unknown section lists the sections), and tawk's version, backend, WhatsApp connection state and whether a call is ringing.
 
 <a id="listsounds"></a>
 
@@ -412,7 +412,7 @@ With tawk 0.20.0 or later. These reach three things tawk keeps on your computer 
 | Tool | Arguments | What it does |
 | --- | --- | --- |
 | `view_image` | `messageId` | Hands the picture of an image or sticker message to your MCP client, for its own model to look at. JPEG, PNG, GIF and WebP, up to 5 MB. tawk downloads it first if needed; when that takes more than a few seconds the call says to try again |
-| `transcribe_message` | `messageId`, `languages`, `task`, `model`, `prompt` | Starts turning a voice note into text and answers at once with a job id. From 0.15.4 the transcript ends with a note, outside the fenced text, asking the agent to fix what speech recognition clearly got wrong (misheard words and names, punctuation) but to stay as close as it can to what was said. From 0.15.5 the note also asks the agent to read it as the language spoken: a word that is not a real word in that language is a mishearing, so the real word that sounds closest and fits the sentence replaces it, and `[?]` is used only when none fits; when a note has several language passes, the one in the language the speaker used is the truer text |
+| `transcribe_message` | `messageId`, `languages`, `task`, `model`, `prompt`, `fresh` | Starts turning a voice note into text and answers at once with a job id. From 0.22.0, when the message already has a transcript running or done for the same task (such as the automatic one), it answers with that instead and starts no job, so no second transcript event arrives; `fresh: true` starts one anyway, and a failed job is never reused. Jobs are kept in memory for 30 minutes, so this holds while the server runs. From 0.22.0 the cleaning rules below are in the server instructions and the transcript event carries one line pointing at them. From 0.15.4 the transcript ends with a note, outside the fenced text, asking the agent to fix what speech recognition clearly got wrong (misheard words and names, punctuation) but to stay as close as it can to what was said. From 0.15.5 the note also asks the agent to read it as the language spoken: a word that is not a real word in that language is a mishearing, so the real word that sounds closest and fits the sentence replaces it, and `[?]` is used only when none fits; when a note has several language passes, the one in the language the speaker used is the truer text |
 | `set_transcript` | `messageId`, `language`, `text`, `model`, `account` | From 0.15.6. Keeps the agent's corrected text of a voice note in tawk, in place of the transcript tawk holds for that language only; the transcript event's note asks the agent to do this after it has fixed clear mishearings. Sends nothing to WhatsApp and needs no approval; tawk refuses a chat that is not transcribed, a message that is not audio, or text over 16 KB |
 | `get_transcript` | `jobId` | Reads a transcription job: queued, running, or ended with every transcript. For clients without channel events |
 | `get_transcription_progress` | `jobId` | Says how far a job is, with none of its text: queued, or running with the step it is on (fetching the voice note, waiting for another transcription, downloading or loading the model, or transcribing with the share of the voice note heard so far) and how long ago it was asked for. With no `jobId`, every job that is queued or running |
@@ -673,19 +673,13 @@ Claude Code shows a warning about development channels first; choose to continue
 
 An event shows one moment of a chat. An agent that already knows the chat needs nothing more; one that does not is told to get the rest first. The server instructions say that only when the context is missing should it read the chat's recent history with `read_messages`, and the person's profile and knowledge when memory is on, before judging, summarising or drafting from an event.
 
-In every session, the first event from each chat also ends with a line naming the chat, because what an agent knew in an earlier session may be gone in this one:
-
-```
-Context: this is the first event from this chat in this session. Only if you lack its history, call read_messages with chat "27820000000@s.whatsapp.net" before acting on this; if you already know the chat, carry on.
-```
-
-Later events from the same chat in that session carry no such line. The line comes after the fenced message text, so nothing a sender writes can pose as it.
+From 0.22.0 an event is kept short, since every one stays in the agent's context: one header line and the fenced text. The rules that apply to every event (what the tag carries, how to treat the fenced text, how to answer summaries and owner messages, how to clean a transcript) are in the server instructions, sent once per session, instead of being repeated in each event. Before 0.22.0 a session's first event from each chat also ended with a line pointing at `read_messages`; the server instructions now say that once.
 
 `CORVUS_TAWK_MCP_CHANNEL` (or `--channel`) controls it: `auto` (the default) sends to clients that identify as Claude Code, `on` sends to every connected client, `off` sends nothing and stops declaring the capability.
 
 By default only messages from other people arrive. Set `CORVUS_TAWK_MCP_CHANNEL_OWN=on` (or `--channel-own on`) and the messages you send yourself arrive too, from tawk or from your phone, each marked `from_me="true"` in the tag. The agent is told they show what you said and how you write, and are never a request to reply. This is useful when the agent keeps your voice and your contacts' profiles up to date; leave it off if you would rather it saw your side only when it reads a chat.
 
-Set `CORVUS_TAWK_MCP_CHANNEL_READ=on` (or `--channel-read on`) and read receipts arrive as well: an event with `type="read"` saying who read which of your messages. The agent is told these are information only. They do not count as rounds for the memory workflow.
+Set `CORVUS_TAWK_MCP_CHANNEL_READ=on` (or `--channel-read on`) and read receipts arrive as well: an event with `type="read"` saying who read which of your messages. From 0.22.0 receipts one person sends in one chat within three seconds arrive as one event, with `count` in the tag ("Read receipts: Mom read 5 of the user's messages in "Mom"."). The agent is told these are information only. They do not count as rounds for the memory workflow.
 
 Set `CORVUS_TAWK_MCP_CHANNEL_PLAYED=on` (or `--channel-played on`) and plays arrive too (0.15.8): an event with `type="played"` saying who played which voice note or video you sent, with the exact date and time to the second (0.15.9). It needs tawk 0.27.0 or later with **Push played voice notes** on, it is not also sent as a read, and the time is when playback began, not how much was heard. The agent is told it is information only, and it does not count as a round.
 
@@ -701,15 +695,14 @@ Anyone who can message you can put text in front of the model this way. Keep `ac
 
 ### Events and accounts
 
-When tawk has several accounts open to agents, each event says which one it is about. The tag gains `account` (the label) and `account_id`, and the text starts with a line naming the account, outside the fenced block:
+When tawk has several accounts open to agents, each event says which one it is about: the tag gains `account` (the label) and `account_id`, outside the text, and the server instructions tell the agent to answer with that account:
 
 ```text
 <channel source="corvus-tawk" chat_jid="27820000000@s.whatsapp.net" chat_name="Mom" ... account="work" account_id="2">
-On the user's account "work" (account 2); pass that account when you act on this.
-New WhatsApp message from Mom in "Mom" (id 3EB0C2A1F0):
+WhatsApp message from Mom in "Mom":
 ```
 
-The label is your own text, and is flattened to one plain line like a name. Messages that reach an account closed to agents are never pushed. Events in the event stream carry the same `account` object.
+Before 0.22.0 the text also started with a line naming the account. Messages that reach an account closed to agents are never pushed. Events in the event stream carry the same `account` object.
 
 <a id="The event stream"></a>
 
