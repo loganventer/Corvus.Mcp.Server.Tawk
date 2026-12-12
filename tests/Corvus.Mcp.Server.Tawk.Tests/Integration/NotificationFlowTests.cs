@@ -22,7 +22,7 @@ public class NotificationFlowTests
         var sessions = new ClientSessionRegistry();
         var claude = new FakeClientSession("claude-code");
         sessions.Add(claude);
-        var channel = new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, new Corvus.Mcp.Server.Tawk.Clients.Workflow.WorkflowCadence(new Corvus.Mcp.Server.Tawk.Core.WorkflowOptions(0, null)));
+        var channel = new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, new Corvus.Mcp.Server.Tawk.Clients.Workflow.WorkflowCadence(new Corvus.Mcp.Server.Tawk.Core.WorkflowOptions(0, null)), new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
         var live = new LiveUpdatesManager(
             stack.Control, [hub, channel], new TranscriptFormatter(TimeProvider.System, new AudioDetailFormatter(TimeProvider.System)), new NotificationFormatter(),
             new UntrustedTextFence(), NullLogger<LiveUpdatesManager>.Instance);

@@ -23,6 +23,14 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
         return $"Read receipt: {who} read the user's message in \"{Name(chat.Name)}\" (id {Name(messageId)}).";
     }
 
+    public string ReadMany(ChatRef chat, int count, ReaderRef reader)
+    {
+        ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(reader);
+        var who = Name(string.IsNullOrWhiteSpace(reader.Name) ? reader.Jid : reader.Name);
+        return string.Create(CultureInfo.InvariantCulture, $"Read receipts: {who} read {count} of the user's messages in \"{Name(chat.Name)}\".");
+    }
+
     public string Played(ChatRef chat, string messageId, ReaderRef player, long at)
     {
         ArgumentNullException.ThrowIfNull(chat);

@@ -10,6 +10,9 @@ public interface INotificationFormatter
     /// <summary>One line saying who read which of the user's messages.</summary>
     string Read(ChatRef chat, string messageId, ReaderRef reader);
 
+    /// <summary>One line saying who read how many of the user's messages, for receipts that came close together.</summary>
+    string ReadMany(ChatRef chat, int count, ReaderRef reader);
+
     /// <summary>One line saying who played which of the user's voice notes or videos, and the exact time (date and seconds) they did.</summary>
     string Played(ChatRef chat, string messageId, ReaderRef player, long at);
 

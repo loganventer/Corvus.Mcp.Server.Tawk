@@ -383,7 +383,7 @@ public class TranscriptionManagerTests
         var cadence = new WorkflowCadence(new WorkflowOptions(0, null));
         _transcriber.Failures["zu"] = "engine error";
         _transcriber.Heard = "English";
-        var manager = Manager(new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, cadence));
+        var manager = Manager(new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())));
         manager.Start("3EB0", "work", ["auto", "af", "zu"], "translate", null, null);
 
         await manager.RunNextAsync(CancellationToken.None);

@@ -136,6 +136,7 @@ public static class TawkMcpComposition
         services.AddSingleton<ISettingsManager, SettingsManager>();
         services.AddSingleton<IAppManager, AppManager>();
         services.AddSingleton<ILiveUpdatesManager, LiveUpdatesManager>();
+        services.AddSingleton<IReadReceiptBatcher, ReadReceiptBatcher>();
         services.AddSingleton<IApprovalManager, ApprovalManager>();
 
         // Media: tawk says where a file is, and corvus-tawk-mcp only ever reads it.

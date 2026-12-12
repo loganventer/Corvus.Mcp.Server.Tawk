@@ -192,7 +192,7 @@ public class AccountScopedTawkControlTests
         var message = Events.Message("hi", false) with { Account = new AccountRef(2, "work") };
         const string text = "WhatsApp message ...";
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, new WorkflowCadence(new WorkflowOptions(0, null)))
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, new WorkflowCadence(new WorkflowOptions(0, null)), new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()))
             .OnUpdateAsync(new LiveUpdate(message, text), CancellationToken.None);
 
         var (_, parameters) = claude.Sent.Single();
