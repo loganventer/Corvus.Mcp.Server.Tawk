@@ -12,7 +12,7 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
         ArgumentNullException.ThrowIfNull(chat);
         ArgumentNullException.ThrowIfNull(message);
         var sender = message.FromMe ? "the user (sent from their own account)" : Name(message.SenderName ?? message.Sender ?? "someone");
-        return $"New WhatsApp message from {sender} in \"{Name(chat.Name)}\" (id {message.Id}):";
+        return $"WhatsApp message from {sender} in \"{Name(chat.Name)}\":";
     }
 
     public string Read(ChatRef chat, string messageId, ReaderRef reader)
@@ -21,6 +21,14 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
         ArgumentNullException.ThrowIfNull(reader);
         var who = Name(string.IsNullOrWhiteSpace(reader.Name) ? reader.Jid : reader.Name);
         return $"Read receipt: {who} read the user's message in \"{Name(chat.Name)}\" (id {Name(messageId)}).";
+    }
+
+    public string ReadMany(ChatRef chat, int count, ReaderRef reader)
+    {
+        ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(reader);
+        var who = Name(string.IsNullOrWhiteSpace(reader.Name) ? reader.Jid : reader.Name);
+        return string.Create(CultureInfo.InvariantCulture, $"Read receipts: {who} read {count} of the user's messages in \"{Name(chat.Name)}\".");
     }
 
     public string Played(ChatRef chat, string messageId, ReaderRef player, long at)
@@ -69,12 +77,6 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
 
         var seen = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(seconds), _timeZone);
         return string.Create(CultureInfo.InvariantCulture, $"Online status: {who} went offline in \"{chat}\" (last seen {seen:yyyy-MM-dd HH:mm}).");
-    }
-
-    public string Account(AccountRef account)
-    {
-        ArgumentNullException.ThrowIfNull(account);
-        return $"On the user's account \"{Name(account.Label)}\" (account {account.Id}); pass that account when you act on this.";
     }
 
     private static string Name(string name) => PlainName.Of(name);

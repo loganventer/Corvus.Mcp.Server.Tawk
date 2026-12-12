@@ -37,7 +37,7 @@ public class LiveUpdatesManagerTests
         {
             Assert.That(subscribes, Has.Count.EqualTo(2));
             Assert.That((string?)subscribes[0].Args!["chats"], Is.EqualTo("all"));
-            Assert.That(message.ModelText, Does.StartWith("New WhatsApp message from Mom in \"Mom\" (id 3EB0C2A1F0):"));
+            Assert.That(message.ModelText, Does.StartWith("WhatsApp message from Mom in \"Mom\":"));
             Assert.That(message.ModelText, Does.EndWith(UntrustedTextFence.EndMarker));
             Assert.That(message.ModelText!.Split(UntrustedTextFence.EndMarker), Has.Length.EqualTo(2));
             Assert.That(second.Updates, Has.Count.EqualTo(3));
@@ -67,6 +67,6 @@ public class LiveUpdatesManagerTests
 
         Assert.That(
             sink.Updates.Single().ModelText,
-            Is.EqualTo("On the user's account \"work\" (account 2); pass that account when you act on this.\nOnline status: Mom came online in \"Mom\"."));
+            Is.EqualTo("Online status: Mom came online in \"Mom\"."));
     }
 }

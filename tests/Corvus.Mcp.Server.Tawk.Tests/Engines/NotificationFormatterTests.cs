@@ -13,7 +13,7 @@ public class NotificationFormatterTests
 
         Assert.That(
             new NotificationFormatter().Header(new ChatRef(Samples.MomJid, "Mom"), message),
-            Is.EqualTo("New WhatsApp message from Mom in \"Mom\" (id 3EB0):"));
+            Is.EqualTo("WhatsApp message from Mom in \"Mom\":"));
     }
 
     [Test]

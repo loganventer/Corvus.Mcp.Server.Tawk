@@ -10,9 +10,12 @@ namespace Corvus.Mcp.Server.Tawk.Clients.Tools;
 public sealed class SettingsTools(ISettingsManager settings)
 {
     [McpServerTool(Name = "get_settings", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("List tawk's settings with their values, choices and whether they may be changed from outside.")]
-    public Task<CallToolResult> GetSettingsAsync(CancellationToken cancellationToken = default) =>
-        ToolResults.RunAsync(() => settings.GetSettingsAsync(cancellationToken));
+    [Description("List tawk's settings with their values, choices and whether they may be changed from outside. The whole list is long: "
+        + "pass section when you know which one you need.")]
+    public Task<CallToolResult> GetSettingsAsync(
+        [Description("Only this section's settings, e.g. transcription or notifications. Leave out for all; an unknown section lists the sections.")] string? section = null,
+        CancellationToken cancellationToken = default) =>
+        ToolResults.RunAsync(() => settings.GetSettingsAsync(section, cancellationToken));
 
     [McpServerTool(Name = "set_setting", Destructive = false, ReadOnly = false, Idempotent = true, OpenWorld = false)]
     [Description("Change one tawk setting that get_settings marks as changeable. Automation settings, settings that run programs, "

@@ -14,41 +14,64 @@ namespace Corvus.Mcp.Server.Tawk.Clients.Channels;
 /// asked for reports back the same way when it ends.
 /// </summary>
 public sealed class ChannelEventSink(
-    ChannelOptions options, IClientSessionRegistry sessions, IWorkflowCadence cadence, IChannelContextHints hints) : IEventSink
+    ChannelOptions options, IClientSessionRegistry sessions, IWorkflowCadence cadence, IReadReceiptBatcher reads) : IEventSink
 {
-    public async Task OnUpdateAsync(LiveUpdate update, CancellationToken cancellationToken)
+    public Task OnUpdateAsync(LiveUpdate update, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(update);
         if (options.Mode == ChannelMode.Off || update.ModelText is null || Meta(update.Event) is not { } meta)
         {
+            return Task.CompletedTask;
+        }
+
+        // Receipts that come close together from one person in one chat go out as one event, after a short wait; the loop
+        // that hands out updates is not held up by it.
+        if (update.Event is ReadEvent read)
+        {
+            if (reads.Add(read, cancellationToken) is { } batch)
+            {
+                _ = SendBatchAsync(batch, cancellationToken);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        return SendAsync(update.Event, update.ModelText, meta, cancellationToken);
+    }
+
+    private async Task SendBatchAsync(Task<ReadReceiptBatch> pending, CancellationToken cancellationToken)
+    {
+        ReadReceiptBatch batch;
+        try
+        {
+            batch = await pending.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
             return;
         }
 
-        var chat = (string?)meta["chat_jid"];
-        var account = update.Event.Account;
+        var meta = Meta(batch.Latest)!;
+        meta["count"] = batch.Reads.Count.ToString(CultureInfo.InvariantCulture);
+        await SendAsync(batch.Latest, batch.Text, meta, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task SendAsync(TawkEvent tawkEvent, string content, JsonObject meta, CancellationToken cancellationToken)
+    {
+        var account = tawkEvent.Account;
         if (account is not null)
         {
             meta["account"] = account.Label;
             meta["account_id"] = account.Id.ToString(CultureInfo.InvariantCulture);
         }
 
-        // The same contact on two accounts is two chats, each with its own history to point at.
-        var seenAs = account is null ? chat : string.Create(CultureInfo.InvariantCulture, $"{account.Id}/{chat}");
-
         // A message or a transcript handed to the agent is a round, the same as a tool call; a read receipt is not.
-        var round = update.Event is MessageEvent or TranscriptEvent or OwnerMessageEvent;
+        var round = tawkEvent is MessageEvent or TranscriptEvent or OwnerMessageEvent;
 
-        // Someone coming online says nothing about the chat's history, so it neither points at it nor uses up the pointer.
-        var pointsAtHistory = update.Event is not (PresenceEvent or SummaryWantedEvent or OwnerMessageEvent);
         // A summary is written once, and the user is answered once: when several sessions share this corvus-tawk-mcp, the first that takes channel events does it.
         var listeners = sessions.Sessions.Where(Wants);
-        foreach (var session in update.Event is SummaryWantedEvent or OwnerMessageEvent ? listeners.Take(1) : listeners)
+        foreach (var session in tawkEvent is SummaryWantedEvent or OwnerMessageEvent ? listeners.Take(1) : listeners)
         {
-            // A session's first event from a chat points at its history, in case the agent lacks it. The
-            // pointer goes after the fenced text, so nothing in a message can pose as it.
-            var content = pointsAtHistory && !string.IsNullOrEmpty(chat) && hints.FirstEventOf(session, seenAs!)
-                ? update.ModelText + "\n" + TawkServerInstructions.ChannelContext(chat, account?.Id)
-                : update.ModelText;
             var parameters = new JsonObject { ["content"] = content, ["meta"] = meta.DeepClone() };
             try
             {
@@ -61,7 +84,6 @@ public sealed class ChannelEventSink(
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 sessions.Remove(session);
-                hints.Forget(session);
             }
         }
     }

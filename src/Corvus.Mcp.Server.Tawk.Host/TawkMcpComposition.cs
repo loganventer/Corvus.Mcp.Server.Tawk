@@ -136,6 +136,7 @@ public static class TawkMcpComposition
         services.AddSingleton<ISettingsManager, SettingsManager>();
         services.AddSingleton<IAppManager, AppManager>();
         services.AddSingleton<ILiveUpdatesManager, LiveUpdatesManager>();
+        services.AddSingleton<IReadReceiptBatcher, ReadReceiptBatcher>();
         services.AddSingleton<IApprovalManager, ApprovalManager>();
 
         // Media: tawk says where a file is, and corvus-tawk-mcp only ever reads it.
@@ -170,12 +171,7 @@ public static class TawkMcpComposition
 
         // A session that is let go takes its resource subscriptions with it.
         var subscriptions = new ResourceSubscriptionRegistry();
-        var hints = new ChannelContextHints();
-        var sessions = new ClientSessionRegistry(gone =>
-        {
-            subscriptions.RemoveSession(gone);
-            hints.Forget(gone);
-        });
+        var sessions = new ClientSessionRegistry(subscriptions.RemoveSession);
         services.AddSingleton<IClientSessionRegistry>(sessions);
         services.AddSingleton<IResourceSubscriptionRegistry>(subscriptions);
         services.AddSingleton(new ChannelOptions(
@@ -184,7 +180,6 @@ public static class TawkMcpComposition
         services.AddSingleton<EventStreamHub>();
         services.AddSingleton<IEventStreamHub>(sp => sp.GetRequiredService<EventStreamHub>());
         services.AddSingleton<IEventSink, ResourceUpdatePump>();
-        services.AddSingleton<IChannelContextHints>(hints);
         services.AddSingleton<IEventSink, ChannelEventSink>();
         services.AddSingleton<IEventSink>(sp => sp.GetRequiredService<EventStreamHub>());
         services.AddHostedService<NotificationDispatcher>();

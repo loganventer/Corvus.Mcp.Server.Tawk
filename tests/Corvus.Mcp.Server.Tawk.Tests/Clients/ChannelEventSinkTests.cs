@@ -1,3 +1,4 @@
+using Corvus.Mcp.Server.Tawk.Managers;
 using Corvus.Mcp.Server.Tawk.Clients.Channels;
 using Corvus.Mcp.Server.Tawk.Clients.Sessions;
 using Corvus.Mcp.Server.Tawk.Clients.Workflow;
@@ -26,7 +27,7 @@ public class ChannelEventSinkTests
     [Test]
     public async Task Sends_a_channel_event_to_claude_code_with_meta()
     {
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(Update(), CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(Update(), CancellationToken.None);
 
         var (method, parameters) = _claude.Sent.Single();
         var meta = parameters["meta"]!.AsObject();
@@ -34,9 +35,7 @@ public class ChannelEventSinkTests
         {
             Assert.That(method, Is.EqualTo("notifications/claude/channel"));
             Assert.That((string?)parameters["content"], Does.Contain("UNTRUSTED CHAT DATA"));
-            Assert.That((string?)parameters["content"], Does.Contain($"call read_messages with chat \"{Samples.MomJid}\"").And.EndWith("carry on."));
-            Assert.That(((string)parameters["content"]!).IndexOf("Context:", StringComparison.Ordinal),
-                Is.GreaterThan(((string)parameters["content"]!).IndexOf("END UNTRUSTED CHAT DATA", StringComparison.Ordinal)));
+            Assert.That((string?)parameters["content"], Is.EqualTo(Update().ModelText));
             Assert.That((string?)meta["chat_jid"], Is.EqualTo(Samples.MomJid));
             Assert.That((string?)meta["message_id"], Is.EqualTo("3EB0C2A1F0"));
             Assert.That(meta.Select(p => p.Key), Is.EquivalentTo(new[] { "chat_jid", "chat_name", "message_id", "sender", "ts", "type", "from_me" }));
@@ -51,7 +50,7 @@ public class ChannelEventSinkTests
         var wanted = new SummaryWantedEvent(new ChatRef(Samples.MomJid, "Mom"), Events.Message("a long message").Message, 400);
         var update = new LiveUpdate(wanted, "tawk asks for a TL;DR ...\n<<<BEGIN UNTRUSTED CHAT DATA>>>\na long message\n<<<END UNTRUSTED CHAT DATA>>>");
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(update, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(update, CancellationToken.None);
 
         var (_, parameters) = _claude.Sent.Single();
         var meta = parameters["meta"]!.AsObject();
@@ -71,7 +70,7 @@ public class ChannelEventSinkTests
         var owner = new OwnerMessageEvent(new ChatRef("27830000000@s.whatsapp.net", "You"), Events.Message("what did I miss today?").Message);
         var update = new LiveUpdate(owner, OwnerMessageText.For("what did I miss today?"));
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(update, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(update, CancellationToken.None);
 
         var (_, parameters) = _claude.Sent.Single();
         var meta = parameters["meta"]!.AsObject();
@@ -82,7 +81,7 @@ public class ChannelEventSinkTests
             Assert.That((string?)meta["type"], Is.EqualTo("owner_message"));
             Assert.That((string?)meta["chat_jid"], Is.EqualTo("27830000000@s.whatsapp.net"));
             Assert.That((string?)meta["sender"], Is.EqualTo("the user"));
-            Assert.That(content, Does.EndWith("The user's message:\nwhat did I miss today?"), "the words are the user's, so no fence and no pointer follow them");
+            Assert.That(content, Does.EndWith("as the server instructions say:\nwhat did I miss today?"), "the words are the user's, so no fence follows them");
             Assert.That(content, Does.Not.Contain("UNTRUSTED"));
         });
     }
@@ -90,7 +89,7 @@ public class ChannelEventSinkTests
     [Test]
     public async Task Nothing_is_sent_when_the_channel_is_off()
     {
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.Off), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(Update(), CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.Off), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(Update(), CancellationToken.None);
 
         Assert.That(_claude.Sent, Is.Empty);
     }
@@ -98,7 +97,7 @@ public class ChannelEventSinkTests
     [Test]
     public async Task On_sends_to_every_session()
     {
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(Update(), CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(Update(), CancellationToken.None);
 
         Assert.That(_other.Sent, Has.Count.EqualTo(1));
     }
@@ -106,7 +105,7 @@ public class ChannelEventSinkTests
     [Test]
     public async Task The_users_own_messages_are_pushed_when_asked_for_and_marked()
     {
-        var sink = new ChannelEventSink(new ChannelOptions(ChannelMode.On, OwnMessages: true), _sessions, _cadence, new ChannelContextHints());
+        var sink = new ChannelEventSink(new ChannelOptions(ChannelMode.On, OwnMessages: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
 
         await sink.OnUpdateAsync(Update(fromMe: true), CancellationToken.None);
         await sink.OnUpdateAsync(Update(), CancellationToken.None);
@@ -122,9 +121,9 @@ public class ChannelEventSinkTests
             new ReadEvent(new ChatRef(Samples.MomJid, "Mom"), "3EB0C2A1F0", new ReaderRef(Samples.MomJid, "Mom"), 1790791400),
             "Read receipt: Mom read the user's message in \"Mom\" (id 3EB0C2A1F0).");
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(read, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(read, CancellationToken.None);
         var before = _claude.Sent.Count;
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(read, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(read, CancellationToken.None);
 
         var meta = _claude.Sent.Single().Parameters["meta"]!.AsObject();
         Assert.Multiple(() =>
@@ -143,9 +142,9 @@ public class ChannelEventSinkTests
             new PlayedEvent(new ChatRef(Samples.MomJid, "Mom"), "3EB0C2A1F0", new ReaderRef(Samples.MomJid, "Mom"), 1790791500),
             "Played: Mom played the user's voice note or video in \"Mom\" (id 3EB0C2A1F0).");
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(played, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(played, CancellationToken.None);
         var before = _claude.Sent.Count;
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, Played: true), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(played, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, Played: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(played, CancellationToken.None);
 
         var meta = _claude.Sent.Single().Parameters["meta"]!.AsObject();
         Assert.Multiple(() =>
@@ -171,8 +170,8 @@ public class ChannelEventSinkTests
             new LiveUpdate(new MessageActivityEvent(ActivityKind.ScheduledSent, chat, "A4", null, null, null, 13), "Scheduled message sent"),
         };
 
-        var off = new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints());
-        var edits = new ChannelEventSink(new ChannelOptions(ChannelMode.On, Edits: true), _sessions, _cadence, new ChannelContextHints());
+        var off = new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
+        var edits = new ChannelEventSink(new ChannelOptions(ChannelMode.On, Edits: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
         foreach (var update in updates)
         {
             await off.OnUpdateAsync(update, CancellationToken.None);
@@ -184,7 +183,7 @@ public class ChannelEventSinkTests
             await edits.OnUpdateAsync(update, CancellationToken.None);
         }
 
-        var all = new ChannelEventSink(new ChannelOptions(ChannelMode.On, Reactions: true, Edits: true, Scheduled: true), _sessions, _cadence, new ChannelContextHints());
+        var all = new ChannelEventSink(new ChannelOptions(ChannelMode.On, Reactions: true, Edits: true, Scheduled: true), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
         var types = _claude.Sent.Select(sent => (string?)sent.Parameters["meta"]!["type"]).ToList();
         _claude.Sent.Clear();
         foreach (var update in updates)
@@ -201,30 +200,20 @@ public class ChannelEventSinkTests
     }
 
     [Test]
-    public async Task Each_session_is_pointed_at_a_chats_history_on_its_first_event_from_it()
+    public async Task An_event_carries_only_its_own_text_however_often_a_chat_sends()
     {
-        var sink = new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints());
+        var sink = new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter()));
 
         await sink.OnUpdateAsync(Update(), CancellationToken.None);
         await sink.OnUpdateAsync(Update(), CancellationToken.None);
-        var later = new FakeClientSession();
-        _sessions.Add(later);
-        await sink.OnUpdateAsync(Update(), CancellationToken.None);
 
-        var contents = _claude.Sent.Select(sent => (string)sent.Parameters["content"]!).ToList();
-        Assert.Multiple(() =>
-        {
-            Assert.That(contents[0], Does.Contain("Context:"));
-            Assert.That(contents[1], Does.Not.Contain("Context:"));
-            Assert.That(contents[2], Does.Not.Contain("Context:"));
-            Assert.That((string)later.Sent.Single().Parameters["content"]!, Does.Contain("first event from this chat in this session"));
-        });
+        Assert.That(_claude.Sent.Select(sent => (string)sent.Parameters["content"]!), Is.All.EqualTo(Update().ModelText));
     }
 
     [Test]
     public async Task The_users_own_messages_are_not_pushed()
     {
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(Update(fromMe: true), CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(Update(fromMe: true), CancellationToken.None);
 
         Assert.That(_claude.Sent, Is.Empty);
     }
@@ -234,7 +223,7 @@ public class ChannelEventSinkTests
     {
         _claude.Broken = true;
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(Update(), CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(Update(), CancellationToken.None);
 
         Assert.That(_sessions.Sessions, Does.Not.Contain(_claude));
     }
@@ -263,10 +252,10 @@ public class ChannelEventSinkTests
     {
         var left = new LiveUpdate(Events.Presence(online: false, lastSeen: 1791363900), "Online status: Mom went offline in \"Mom\" (last seen 2026-10-07 09:05).");
 
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ChannelContextHints()).OnUpdateAsync(left, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On), _sessions, _cadence, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(left, CancellationToken.None);
         var before = _claude.Sent.Count;
         var everyRound = new WorkflowCadence(new WorkflowOptions(1, null));
-        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, Presence: true), _sessions, everyRound, new ChannelContextHints()).OnUpdateAsync(left, CancellationToken.None);
+        await new ChannelEventSink(new ChannelOptions(ChannelMode.On, Presence: true), _sessions, everyRound, new ReadReceiptBatcher(new InstantDelay(), new NotificationFormatter())).OnUpdateAsync(left, CancellationToken.None);
 
         var meta = _claude.Sent.Single().Parameters["meta"]!.AsObject();
         Assert.Multiple(() =>
@@ -283,21 +272,55 @@ public class ChannelEventSinkTests
         });
     }
 
+    private static LiveUpdate Read(string messageId, string chat = "Mom", string reader = "Mom") =>
+        new(new ReadEvent(new ChatRef(chat + "@s.whatsapp.net", chat), messageId, new ReaderRef(reader + "@s.whatsapp.net", reader), 1790791400),
+            $"Read receipt: {reader} read the user's message in \"{chat}\" (id {messageId}).");
+
     [Test]
-    public async Task Someone_coming_online_does_not_point_at_the_chats_history_or_use_up_the_pointer()
+    public async Task Read_receipts_from_one_person_in_one_chat_close_together_go_out_as_one_event()
     {
-        var sink = new ChannelEventSink(new ChannelOptions(ChannelMode.On, Presence: true), _sessions, _cadence, new ChannelContextHints());
+        var gate = new GateDelay();
+        var sink = new ChannelEventSink(
+            new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ReadReceiptBatcher(gate, new NotificationFormatter()));
 
-        await sink.OnUpdateAsync(new LiveUpdate(Events.Presence(), "Online status: Mom came online in \"Mom\"."), CancellationToken.None);
-        await sink.OnUpdateAsync(Update(), CancellationToken.None);
+        foreach (var id in new[] { "A1", "A2", "A3", "A4", "A5" })
+        {
+            await sink.OnUpdateAsync(Read(id), CancellationToken.None);
+        }
 
-        var contents = _claude.Sent.Select(sent => (string)sent.Parameters["content"]!).ToList();
+        var before = _claude.Sent.Count;
+        gate.Open();
+
+        var (_, parameters) = _claude.Sent.Single();
         Assert.Multiple(() =>
         {
-            Assert.That((string?)_claude.Sent[0].Parameters["meta"]!["state"], Is.EqualTo("online"));
-            Assert.That(_claude.Sent[0].Parameters["meta"]!.AsObject().ContainsKey("last_seen"), Is.False);
-            Assert.That(contents[0], Does.Not.Contain("Context:"));
-            Assert.That(contents[1], Does.Contain("Context:"));
+            Assert.That(before, Is.Zero, "nothing goes out while the window is open");
+            Assert.That(gate.Waits, Is.EqualTo(1));
+            Assert.That((string?)parameters["content"], Is.EqualTo("Read receipts: Mom read 5 of the user's messages in \"Mom\"."));
+            Assert.That((string?)parameters["meta"]!["count"], Is.EqualTo("5"));
+            Assert.That((string?)parameters["meta"]!["message_id"], Is.EqualTo("A5"));
+            Assert.That((string?)parameters["meta"]!["type"], Is.EqualTo("read"));
         });
+    }
+
+    [Test]
+    public async Task Read_receipts_from_different_chats_stay_apart()
+    {
+        var gate = new GateDelay();
+        var sink = new ChannelEventSink(
+            new ChannelOptions(ChannelMode.On, ReadReceipts: true), _sessions, _cadence, new ReadReceiptBatcher(gate, new NotificationFormatter()));
+
+        await sink.OnUpdateAsync(Read("A1", chat: "Mom"), CancellationToken.None);
+        await sink.OnUpdateAsync(Read("B1", chat: "Dad", reader: "Dad"), CancellationToken.None);
+        gate.Open();
+        // Two batches waited on the one gate; the second may finish on another thread.
+        SpinWait.SpinUntil(() => _claude.Sent.Count >= 2, TimeSpan.FromSeconds(5));
+
+        var contents = _claude.Sent.Select(sent => (string?)sent.Parameters["content"]).ToList();
+        Assert.That(contents, Is.EquivalentTo(new[]
+        {
+            "Read receipt: Mom read the user's message in \"Mom\" (id A1).",
+            "Read receipt: Dad read the user's message in \"Dad\" (id B1).",
+        }));
     }
 }

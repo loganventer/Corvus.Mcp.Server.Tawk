@@ -22,10 +22,16 @@ public sealed class TranscriptionManager(
         string? task,
         string? model,
         string? prompt,
+        bool fresh,
         CancellationToken cancellationToken)
     {
         var chosen = await preferences.ReadAsync(cancellationToken).ConfigureAwait(false);
         var request = policy.Resolve(messageId, account, languages, task, model, prompt, chosen);
+        if (!fresh && jobs.Latest(request.MessageId, request.Task) is { } existing)
+        {
+            return existing.Ended ? notices.Reused(existing) : notices.Started(existing, joined: true);
+        }
+
         var job = jobs.Add(request, out var joined);
         return notices.Started(job, joined);
     }
