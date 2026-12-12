@@ -244,7 +244,7 @@ public class TranscriptionManagerTests
         Assert.Multiple(() =>
         {
             Assert.That(Ended.Job.Request.Account, Is.EqualTo("work"));
-            Assert.That(_sink.Updates.Single().ModelText, Does.StartWith("On the user's account \"work\""));
+            Assert.That(_sink.Updates.Single().ModelText, Does.StartWith("Transcript of the voice note"), "the account travels in the event's tag");
             Assert.That(_accounts.Current, Is.Null, "the account does not leak out of the job");
             Assert.That(during, Is.Null, "the announcement is made after the account scope closed");
         });
@@ -344,7 +344,7 @@ public class TranscriptionManagerTests
         var cadence = new WorkflowCadence(new WorkflowOptions(0, null));
         _transcriber.Failures["zu"] = "engine error";
         _transcriber.Heard = "English";
-        var manager = Manager(new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, cadence, new ChannelContextHints()));
+        var manager = Manager(new ChannelEventSink(new ChannelOptions(ChannelMode.Auto), sessions, cadence));
         manager.Start("3EB0", "work", ["auto", "af", "zu"], "translate", null, null);
 
         await manager.RunNextAsync(CancellationToken.None);

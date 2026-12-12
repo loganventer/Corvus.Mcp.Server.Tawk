@@ -50,13 +50,14 @@ public class TranscriptionNoticeFormatterTests
     }
 
     [Test]
-    public void The_guidance_tells_the_agent_to_read_the_transcript_as_the_language_spoken()
+    public void The_guidance_is_one_line_and_the_instructions_say_to_read_the_transcript_as_the_language_spoken()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(TranscriptionNoticeFormatter.Guidance, Does.Contain("not a real word in that language"));
-            Assert.That(TranscriptionNoticeFormatter.Guidance, Does.Contain("sounds closest"));
-            Assert.That(TranscriptionNoticeFormatter.Guidance, Does.Contain("wrong language"));
+            Assert.That(TranscriptionNoticeFormatter.Guidance, Does.Contain("set_transcript").And.Not.Contain("\n"));
+            Assert.That(Corvus.Mcp.Server.Tawk.Clients.TawkServerInstructions.Transcription, Does.Contain("not a real word"));
+            Assert.That(Corvus.Mcp.Server.Tawk.Clients.TawkServerInstructions.Transcription, Does.Contain("closest real one"));
+            Assert.That(Corvus.Mcp.Server.Tawk.Clients.TawkServerInstructions.Transcription, Does.Contain("truer text"));
         });
     }
 

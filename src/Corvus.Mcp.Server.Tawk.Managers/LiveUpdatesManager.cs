@@ -55,9 +55,8 @@ public sealed partial class LiveUpdatesManager : ILiveUpdatesManager
                 _ => null,
             };
 
-            // The account goes first, outside the fenced text, so nothing in a message can pose as it.
-            var update = new LiveUpdate(
-                tawkEvent, text is not null && tawkEvent.Account is { } account ? _notification.Account(account) + "\n" + text : text);
+            // The account travels in the event's tag, outside the text, so nothing in a message can pose as it.
+            var update = new LiveUpdate(tawkEvent, text);
             foreach (var sink in _sinks)
             {
                 try

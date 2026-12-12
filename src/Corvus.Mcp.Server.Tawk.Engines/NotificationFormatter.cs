@@ -12,7 +12,7 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
         ArgumentNullException.ThrowIfNull(chat);
         ArgumentNullException.ThrowIfNull(message);
         var sender = message.FromMe ? "the user (sent from their own account)" : Name(message.SenderName ?? message.Sender ?? "someone");
-        return $"New WhatsApp message from {sender} in \"{Name(chat.Name)}\" (id {message.Id}):";
+        return $"WhatsApp message from {sender} in \"{Name(chat.Name)}\":";
     }
 
     public string Read(ChatRef chat, string messageId, ReaderRef reader)
@@ -69,12 +69,6 @@ public sealed class NotificationFormatter(TimeProvider? timeProvider = null) : I
 
         var seen = TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeSeconds(seconds), _timeZone);
         return string.Create(CultureInfo.InvariantCulture, $"Online status: {who} went offline in \"{chat}\" (last seen {seen:yyyy-MM-dd HH:mm}).");
-    }
-
-    public string Account(AccountRef account)
-    {
-        ArgumentNullException.ThrowIfNull(account);
-        return $"On the user's account \"{Name(account.Label)}\" (account {account.Id}); pass that account when you act on this.";
     }
 
     private static string Name(string name) => PlainName.Of(name);
